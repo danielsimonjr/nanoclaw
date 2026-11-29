@@ -6,6 +6,14 @@ does not strictly follow semantic versioning (it is a personal fork).
 
 ## [Unreleased]
 
+### Changed (2026-11-29) - behaviour change
+
+The agent container now gets the subscription OAuth token (`CLAUDE_CODE_OAUTH_TOKEN`) only.
+`readSecrets()` in `src/container-runner.ts` no longer reads or passes the pay-per-use
+`ANTHROPIC_API_KEY` by default. To use an API key, set `NANOCLAW_ALLOW_API_KEY=true` in
+`.env`. A setup that has only `ANTHROPIC_API_KEY` must add the opt-in or a subscription token.
+Test: `src/container-secrets.test.ts`.
+
 ### Fixed (2026-09-23)
 
 `scripts/rebuild-native.mjs`'s health check only detected a MISSING better-sqlite3, not one

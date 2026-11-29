@@ -91,7 +91,7 @@ AskUserQuestion: Claude subscription (Pro/Max) vs Anthropic API key?
 
 **Subscription:** Tell user to run `claude setup-token` in another terminal, copy the token, add `CLAUDE_CODE_OAUTH_TOKEN=<token>` to `.env`. Do NOT collect the token in chat.
 
-**API key:** Tell user to add `ANTHROPIC_API_KEY=<key>` to `.env`.
+**API key:** Tell user to add `ANTHROPIC_API_KEY=<key>` and `NANOCLAW_ALLOW_API_KEY=true` to `.env`. Without the opt-in, NanoClaw passes only the subscription token and never the pay-per-use key.
 
 ## 5. WhatsApp Authentication
 

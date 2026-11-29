@@ -204,9 +204,26 @@ function buildVolumeMounts(
 /**
  * Read allowed secrets from .env for passing to the container via stdin.
  * Secrets are never written to disk or mounted as files.
+ *
+ * The default credential is the subscription OAuth token
+ * (`CLAUDE_CODE_OAUTH_TOKEN`). The pay-per-use `ANTHROPIC_API_KEY` is read
+ * and passed only when `.env` sets `NANOCLAW_ALLOW_API_KEY=true`.
+ *
+ * @returns The credential variables to give to the agent container.
  */
-function readSecrets(): Record<string, string> {
-  return readEnvFile(['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY']);
+export function readSecrets(): Record<string, string> {
+  const env = readEnvFile([
+    'CLAUDE_CODE_OAUTH_TOKEN',
+    'NANOCLAW_ALLOW_API_KEY',
+  ]);
+  const secrets: Record<string, string> = {};
+  if (env.CLAUDE_CODE_OAUTH_TOKEN) {
+    secrets.CLAUDE_CODE_OAUTH_TOKEN = env.CLAUDE_CODE_OAUTH_TOKEN;
+  }
+  if (env.NANOCLAW_ALLOW_API_KEY === 'true') {
+    Object.assign(secrets, readEnvFile(['ANTHROPIC_API_KEY']));
+  }
+  return secrets;
 }
 
 /** Upper bound (24h) on a group's configurable agent timeout. */
