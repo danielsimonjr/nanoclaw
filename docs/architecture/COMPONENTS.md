@@ -175,7 +175,7 @@ idle/hard timeouts, writes run logs, and writes the tasks/groups IPC snapshots.
 
 **Importers**: `index`, `task-scheduler`, `ipc` (type-only: `AvailableGroup`).
 
-**Notes**: Secrets (`CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY`) are read
+**Notes**: Secrets (`CLAUDE_CODE_OAUTH_TOKEN`; `ANTHROPIC_API_KEY` only with `NANOCLAW_ALLOW_API_KEY=true`) are read
 from `.env` at run time, written to the agent's stdin, and never persisted or
 mounted. The shared `driveAgentProcess` helper gives container and host modes
 identical protocol/timeout/logging behavior. Group agent timeouts are clamped to

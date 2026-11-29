@@ -394,7 +394,7 @@ flowchart LR
 
 **Reading secrets** (`src/container-runner.ts`, `readSecrets`)
 
-`readSecrets()` calls `readEnvFile(['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY'])` which reads the `.env` file on the host. The values are never placed in `process.env` of the orchestrator.
+`readSecrets()` reads `CLAUDE_CODE_OAUTH_TOKEN` and `NANOCLAW_ALLOW_API_KEY` from the `.env` file on the host. It reads and passes `ANTHROPIC_API_KEY` only when `NANOCLAW_ALLOW_API_KEY=true`. The default credential is the subscription OAuth token. The values are never placed in `process.env` of the orchestrator.
 
 **Passing secrets via stdin** (`src/container-runner.ts`, `driveAgentProcess`)
 

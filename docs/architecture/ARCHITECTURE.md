@@ -557,7 +557,7 @@ agent cannot rewrite host code that runs outside the sandbox.
 
 `config.ts` deliberately does **not** read secrets, to keep them out of the
 process environment (and thus out of child processes). `container-runner.ts`
-reads `CLAUDE_CODE_OAUTH_TOKEN` / `ANTHROPIC_API_KEY` from `.env` only at the
+reads `CLAUDE_CODE_OAUTH_TOKEN` (and `ANTHROPIC_API_KEY` only when `.env` sets `NANOCLAW_ALLOW_API_KEY=true`) from `.env` only at the
 moment of spawning and writes them to the container's **stdin** — never to disk
 and never as a mounted file. The `.env` file itself is on the default
 mount-blocklist.
