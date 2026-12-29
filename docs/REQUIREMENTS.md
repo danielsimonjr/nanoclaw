@@ -24,7 +24,7 @@ Instead of application-level permission systems trying to prevent agents from ac
 
 ### Built for One User
 
-This isn't a framework or a platform. It's working software for my specific needs. I use WhatsApp and Email, so it supports WhatsApp and Email. I don't use Telegram, so it doesn't support Telegram. I add the integrations I actually want, not every possible integration.
+This isn't a framework or a platform. It's working software for my specific needs. I use WhatsApp, so it supports WhatsApp — email arrives as the `/add-gmail` skill, not in the base. I don't use Telegram, so it doesn't support Telegram. I add the integrations I actually want, not every possible integration.
 
 ### Customization = Code Changes
 
@@ -48,19 +48,19 @@ Skills we'd love contributors to build:
 
 ### Communication Channels
 Skills to add or switch to different messaging platforms:
-- `/add-telegram` - Add Telegram as an input channel
+- ~~`/add-telegram` - Add Telegram as an input channel~~ (done, `.claude/skills/add-telegram/`, PR #307)
 - `/add-slack` - Add Slack as an input channel
-- `/add-discord` - Add Discord as an input channel
+- ~~`/add-discord` - Add Discord as an input channel~~ (done, `.claude/skills/add-discord/`)
 - `/add-sms` - Add SMS via Twilio or similar
 - `/convert-to-telegram` - Replace WhatsApp with Telegram entirely
 
 ### Container Runtime
 The project uses Docker by default (cross-platform). For macOS users who prefer Apple Container:
-- `/convert-to-apple-container` - Switch from Docker to Apple Container (macOS-only)
+- ~~`/convert-to-apple-container` - Switch from Docker to Apple Container (macOS-only)~~ (done, PR #324, `.claude/skills/convert-to-apple-container/`)
 
 ### Platform Support
-- `/setup-linux` - Make the full setup work on Linux (depends on Docker conversion)
-- `/setup-windows` - Windows support via WSL2 + Docker
+- ~~`/setup-linux` - Make the full setup work on Linux (depends on Docker conversion)~~ (done: Linux runs natively — `/setup` configures systemd/nohup and Docker; no separate skill)
+- ~~`/setup-windows` - Windows support via WSL2 + Docker~~ (done: native Windows 10/11 support, commits dbe597eb and 7414856b — `/setup` registers a logon Scheduled Task; Docker Desktop WSL2 backend or `CONTAINER_RUNTIME=host`)
 
 ---
 
@@ -144,7 +144,7 @@ A personal Claude assistant accessible via WhatsApp, with minimal custom code.
 ### Scheduler
 - Built-in scheduler runs on the host, spawns containers for task execution
 - Custom `nanoclaw` MCP server (inside container) provides scheduling tools
-- Tools: `schedule_task`, `list_tasks`, `pause_task`, `resume_task`, `cancel_task`, `send_message`
+- Tools: `schedule_task`, `list_tasks`, `pause_task`, `resume_task`, `cancel_task`, `send_message`, `register_group`
 - Tasks stored in SQLite with run history
 - Scheduler loop checks for due tasks every minute
 - Tasks execute Claude Agent SDK in containerized group context
@@ -176,7 +176,7 @@ A personal Claude assistant accessible via WhatsApp, with minimal custom code.
 
 ### Deployment
 - Runs locally via launchd (macOS), systemd/nohup (Linux), or a logon Scheduled Task (Windows 10/11)
-- Single Node.js process handles everything; agents run in Linux containers (Docker / Apple Container)
+- Single Node.js process handles everything; agents run in Linux containers (Docker / Podman / Apple Container) or directly on the host via `CONTAINER_RUNTIME=host` (no sandbox)
 
 ---
 

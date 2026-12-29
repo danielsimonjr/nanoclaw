@@ -1,5 +1,7 @@
 # NanoClaw Skills Architecture
 
+> Archived 2026-12-28: completed (evidence: 51788de3, PR #307 — skills engine shipped; implemented across `skills-engine/` with pairwise CI in `.github/workflows/skill-tests.yml`; migration skills run as `migrations/<version>/index.ts` via `scripts/run-migrations.ts`, not `migrations.yaml`).
+
 ## Core Principle
 
 Skills are self-contained, auditable packages that apply programmatically via standard git merge mechanics. Claude Code orchestrates the process — running git commands, reading skill manifests, and stepping in only when git can't resolve a conflict on its own. The system uses existing git features (`merge-file`, `rerere`, `apply`) rather than custom merge infrastructure.

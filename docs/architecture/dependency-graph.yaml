@@ -1,10 +1,10 @@
 metadata:
   name: nanoclaw
   version: 1.1.0
-  lastUpdated: "2026-06-01"
+  lastUpdated: "2026-12-29"
   totalFiles: 61
   totalModules: 7
-  totalExports: 240
+  totalExports: 241
 entryPoints:
   - file: scripts/apply-skill.ts
     type: cli
@@ -1764,6 +1764,7 @@ modules:
           imports:
             - RegisteredGroup
       exports:
+        - readSecrets
         - runContainerAgent
         - writeTasksSnapshot
         - writeGroupsSnapshot
@@ -1772,6 +1773,7 @@ modules:
         - ContainerOutput
         - AvailableGroup
       functions:
+        - readSecrets
         - runContainerAgent
         - writeTasksSnapshot
         - writeGroupsSnapshot
@@ -2403,11 +2405,11 @@ dependencyGraph:
 statistics:
   totalTypeScriptFiles: 61
   totalModules: 7
-  totalLinesOfCode: 12104
-  totalExports: 240
+  totalLinesOfCode: 12117
+  totalExports: 241
   totalClasses: 2
   totalInterfaces: 36
-  totalFunctions: 145
+  totalFunctions: 146
   totalTypeGuards: 9
   totalEnums: 0
   totalConstants: 33

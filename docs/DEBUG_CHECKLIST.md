@@ -1,17 +1,19 @@
 # NanoClaw Debug Checklist
 
-## Known Issues (2026-02-08)
+## Known Issues (opened 2026-02-08; statuses current as of 2026-12-28)
 
 ### 1. [FIXED] Resume branches from stale tree position
 When agent teams spawns subagent CLI processes, they write to the same session JSONL. On subsequent `query()` resumes, the CLI reads the JSONL but may pick a stale branch tip (from before the subagent activity), causing the agent's response to land on a branch the host never receives a `result` for. **Fix**: pass `resumeSessionAt` with the last assistant message UUID to explicitly anchor each resume.
 
-### 2. IDLE_TIMEOUT == CONTAINER_TIMEOUT (both 30 min)
-Both timers fire at the same time, so containers always exit via hard SIGKILL (code 137) instead of graceful `_close` sentinel shutdown. The idle timeout should be shorter (e.g., 5 min) so containers wind down between messages, while container timeout stays at 30 min as a safety net for stuck agents.
+### 2. [MITIGATED] IDLE_TIMEOUT == CONTAINER_TIMEOUT (both 30 min)
+The defaults are still equal (both `1800000` ms in `src/config.ts`), but the hard kill is now scheduled at `max(CONTAINER_TIMEOUT, IDLE_TIMEOUT + 30s)` in `driveAgentProcess` (`src/container-runner.ts`), so the graceful `_close` sentinel gets a 30-second window before SIGKILL (code 137). The original always-SIGKILL failure no longer occurs. Setting a shorter `IDLE_TIMEOUT` (e.g. 5 min) remains optional tuning so containers wind down between messages, while the container timeout stays as a safety net for stuck agents.
 
-### 3. Cursor advanced before agent succeeds
-`processGroupMessages` advances `lastAgentTimestamp` before the agent runs. If the container times out, retries find no messages (cursor already past them). Messages are permanently lost on timeout.
+### 3. [FIXED] Cursor advanced before agent succeeds
+`processGroupMessages` still advances `lastAgentTimestamp` before the agent runs, but on any error — including container timeout — it rolls back to the previous cursor (`lastAgentTimestamp[chatJid] = previousCursor` in `src/index.ts`), so retries re-process the messages. The one exception is deliberate: if partial output was already sent to the user, the cursor stays advanced to avoid sending duplicates (recorded in `todo.md` under "Deferred by design").
 
 ## Quick Status Check
+
+Commands below are shown for macOS (launchd + Apple Container); on Linux use `systemctl --user` and `docker`, on Windows use `schtasks /Query /TN NanoClaw` (see `README.md`).
 
 ```bash
 # 1. Is the service running?
