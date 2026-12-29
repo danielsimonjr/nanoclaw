@@ -1,13 +1,13 @@
 # Test Coverage Analysis
 
-**Generated**: 2026-06-01
+**Generated**: 2026-12-29
 
 ## Summary
 
 | Metric | Count |
 |--------|-------|
 | Total Source Files | 61 |
-| Total Test Files | 44 |
+| Total Test Files | 46 |
 | Source Files with Tests | 37 |
 | Source Files without Tests | 24 |
 | Coverage | 60.7% |
@@ -77,10 +77,10 @@ The following 24 source files are not directly imported by any test file:
 | `skills-engine/update.ts` | `update.test.ts` |
 | `channels/whatsapp.ts` | `whatsapp.test.ts` |
 | `src/config.ts` | `formatting.test.ts` |
-| `src/container-runner.ts` | `container-runner-host-e2e.test.ts`, `container-runner-host.test.ts`, `container-runner.test.ts`, `task-scheduler-run.test.ts` |
+| `src/container-runner.ts` | `container-runner-host-e2e.test.ts`, `container-runner-host.test.ts`, `container-runner.test.ts`, `container-secrets.test.ts`, `task-scheduler-run.test.ts` |
 | `src/container-runtime.ts` | `container-runtime.test.ts` |
 | `src/db.ts` | `whatsapp.test.ts`, `db-accessors.test.ts`, `db.test.ts`, `ipc-auth.test.ts`, `ipc-watcher.test.ts`, `routing.test.ts`, `task-scheduler-run.test.ts`, `task-scheduler.test.ts` |
-| `src/env.ts` | `env.test.ts` |
+| `src/env.ts` | `container-secrets.test.ts`, `env.test.ts` |
 | `src/fs-sync.ts` | `fs-sync.test.ts` |
 | `src/group-folder.ts` | `group-folder.test.ts`, `task-scheduler-run.test.ts` |
 | `src/group-queue.ts` | `group-queue.test.ts` |
@@ -128,6 +128,7 @@ The following 24 source files are not directly imported by any test file:
 | `src/container-runner-host.test.ts` | 2 files |
 | `src/container-runner.test.ts` | 2 files |
 | `src/container-runtime.test.ts` | 2 files |
+| `src/container-secrets.test.ts` | 2 files |
 | `src/db-accessors.test.ts` | 2 files |
 | `src/db.test.ts` | 1 files |
 | `src/env.test.ts` | 1 files |
@@ -138,6 +139,7 @@ The following 24 source files are not directly imported by any test file:
 | `src/ipc-auth.test.ts` | 3 files |
 | `src/ipc-watcher.test.ts` | 3 files |
 | `src/mount-security.test.ts` | 2 files |
+| `src/rebuild-native.test.ts` | 0 files |
 | `src/router-routing.test.ts` | 2 files |
 | `src/routing.test.ts` | 2 files |
 | `src/task-scheduler-run.test.ts` | 5 files |

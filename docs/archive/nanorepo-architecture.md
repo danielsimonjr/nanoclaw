@@ -1,5 +1,7 @@
 # NanoClaw Skills Architecture
 
+> Archived 2026-12-28: completed (evidence: 51788de3, PR #307 — condensed rewrite of the shipped skills-engine design; implemented across `skills-engine/` with pairwise CI in `.github/workflows/skill-tests.yml`; migration skills run as `migrations/<version>/index.ts` via `scripts/run-migrations.ts`, not `migrations.yaml`).
+
 ## What Skills Are For
 
 NanoClaw's core is intentionally minimal. Skills are how users extend it: adding channels, integrations, cross-platform support, or replacing internals entirely. Examples: add Telegram alongside WhatsApp, switch from Apple Container to Docker, add Gmail integration, add voice message transcription. Each skill modifies the actual codebase, adding channel handlers, updating the message router, changing container configuration, and adding dependencies, rather than working through a plugin API or runtime hooks.

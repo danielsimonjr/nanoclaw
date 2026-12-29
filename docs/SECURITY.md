@@ -67,7 +67,7 @@ Messages and task operations are verified against group identity:
 ### 5. Credential Handling
 
 **Mounted Credentials:**
-- Claude auth tokens (filtered from `.env`, read-only)
+- Claude auth token (filtered from `.env`, read-only; `ANTHROPIC_API_KEY` only with `NANOCLAW_ALLOW_API_KEY=true`)
 
 **NOT Mounted:**
 - WhatsApp session (`store/auth/`) - host only
@@ -75,9 +75,12 @@ Messages and task operations are verified against group identity:
 - Any credentials matching blocked patterns
 
 **Credential Filtering:**
-Only these environment variables are exposed to containers:
+Only auth-related environment variables are exposed to containers:
 ```typescript
-const allowedVars = ['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY'];
+// src/container-runner.ts — readSecrets()
+// Always: CLAUDE_CODE_OAUTH_TOKEN (subscription OAuth).
+// Only when .env sets NANOCLAW_ALLOW_API_KEY=true: ANTHROPIC_API_KEY
+// (opt-in since PR #17 — an API key in .env no longer bills by itself).
 ```
 
 > **Note:** Anthropic credentials are mounted so that Claude Code can authenticate when the agent runs. However, this means the agent itself can discover these credentials via Bash or file operations. Ideally, Claude Code would authenticate without exposing credentials to the agent's execution environment, but I couldn't figure this out. **PRs welcome** if you have ideas for credential isolation.

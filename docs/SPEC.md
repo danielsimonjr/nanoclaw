@@ -1,6 +1,6 @@
 # NanoClaw Specification
 
-A personal Claude assistant accessible via WhatsApp, with persistent memory per conversation, scheduled tasks, and email integration.
+A personal Claude assistant accessible via WhatsApp, with persistent memory per conversation, scheduled tasks, and optional integrations (e.g. email via the `/add-gmail` skill).
 
 ---
 
@@ -17,6 +17,7 @@ A personal Claude assistant accessible via WhatsApp, with persistent memory per 
 9. [MCP Servers](#mcp-servers)
 10. [Deployment](#deployment)
 11. [Security Considerations](#security-considerations)
+12. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -24,7 +25,7 @@ A personal Claude assistant accessible via WhatsApp, with persistent memory per 
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                        HOST (macOS)                                  │
+│                     HOST (macOS / Linux / Windows)                    │
 │                   (Main Node.js Process)                             │
 ├─────────────────────────────────────────────────────────────────────┤
 │                                                                      │
@@ -75,8 +76,8 @@ A personal Claude assistant accessible via WhatsApp, with persistent memory per 
 |-----------|------------|---------|
 | WhatsApp Connection | Node.js (@whiskeysockets/baileys) | Connect to WhatsApp, send/receive messages |
 | Message Storage | SQLite (better-sqlite3) | Store messages for polling |
-| Container Runtime | Containers (Linux VMs) | Isolated environments for agent execution |
-| Agent | @anthropic-ai/claude-agent-sdk (0.2.29) | Run Claude with tools and MCP servers |
+| Container Runtime | Docker / Podman / Apple Container, or `host` (no sandbox) via `CONTAINER_RUNTIME` | Isolated environments for agent execution |
+| Agent | @anthropic-ai/claude-agent-sdk ^0.2.34 (in `container/agent-runner/`) | Run Claude with tools and MCP servers |
 | Browser Automation | agent-browser + Chromium | Web interaction and screenshots |
 | Runtime | Node.js 20+ | Host process for routing and scheduling |
 
@@ -87,15 +88,29 @@ A personal Claude assistant accessible via WhatsApp, with persistent memory per 
 ```
 nanoclaw/
 ├── CLAUDE.md                      # Project context for Claude Code
+├── README.md / README_zh.md       # User documentation
+├── CHANGELOG.md                   # What landed, and why
+├── CONTRIBUTING.md                # Contribution rules (skills, not features)
+├── todo.md                        # Deferred items and maintenance notes
+├── package.json                   # Node.js dependencies and npm scripts
+├── bun.lock                       # Lockfile (Bun drives local installs and CI)
+├── tsconfig.json                  # TypeScript configuration (src)
+├── tsconfig.setup.json            # TypeScript configuration (setup/)
+├── vitest.config.ts               # Main test suite (src, setup, skills-engine)
+├── vitest.skills.config.ts        # Skill integration test suite
+├── .mcp.json                      # MCP server configuration (reference)
+├── .env.example                   # Documented environment variables
+│
 ├── docs/
 │   ├── SPEC.md                    # This specification document
 │   ├── REQUIREMENTS.md            # Architecture decisions
-│   └── SECURITY.md                # Security model
-├── README.md                      # User documentation
-├── package.json                   # Node.js dependencies
-├── tsconfig.json                  # TypeScript configuration
-├── .mcp.json                      # MCP server configuration (reference)
-├── .gitignore
+│   ├── SECURITY.md                # Security model
+│   ├── DEBUG_CHECKLIST.md         # Diagnostics runbook
+│   ├── SDK_DEEP_DIVE.md           # Claude Agent SDK internals
+│   ├── APPLE-CONTAINER-NETWORKING.md  # macOS vmnet setup for Apple Container
+│   ├── README.md                  # Docs index
+│   ├── architecture/              # Generated + authored architecture set
+│   └── archive/                   # Completed plans and design docs
 │
 ├── src/
 │   ├── index.ts                   # Orchestrator: state, message loop, agent invocation
@@ -107,36 +122,61 @@ nanoclaw/
 │   ├── types.ts                   # TypeScript interfaces (includes Channel)
 │   ├── logger.ts                  # Pino logger setup
 │   ├── db.ts                      # SQLite database initialization and queries
+│   ├── env.ts                     # .env reader (config values vs secrets)
+│   ├── formatting.ts              # Message formatting helpers
+│   ├── fs-sync.ts                 # Filesystem sync helpers
+│   ├── group-folder.ts            # Group folder creation and lookup
 │   ├── group-queue.ts             # Per-group queue with global concurrency limit
 │   ├── mount-security.ts          # Mount allowlist validation for containers
 │   ├── whatsapp-auth.ts           # Standalone WhatsApp authentication
 │   ├── task-scheduler.ts          # Runs scheduled tasks when due
-│   └── container-runner.ts        # Spawns agents in containers
+│   ├── container-runner.ts        # Spawns agents in containers (or host mode)
+│   ├── container-runtime.ts       # Runtime abstraction: docker/podman/container/host
+│   └── *.test.ts                  # Co-located unit tests
+│
+├── skills-engine/                 # Git-based skill engine: apply, update, 3-way
+│   │                              # merge, rebase, replay, uninstall, backup
+│   └── __tests__/                 # Engine test suite
+│
+├── setup/                         # /setup CLI steps (environment, container,
+│                                  # auth, groups, mounts, service, verify)
+├── scripts/                       # apply-skill, generate-ci-matrix, run-migrations,
+│                                  # update-core, post-update, run-ci-tests,
+│                                  # rebuild-native.mjs
+├── tools/
+│   └── create-dependency-graph/   # Generates the docs/architecture/ reports
 │
 ├── container/
 │   ├── Dockerfile                 # Container image (runs as 'node' user, includes Claude Code CLI)
-│   ├── build.sh                   # Build script for container image
+│   ├── build.sh / build.cmd       # Build scripts (macOS/Linux vs native Windows)
 │   ├── agent-runner/              # Code that runs inside the container
-│   │   ├── package.json
+│   │   ├── package.json           # Depends on @anthropic-ai/claude-agent-sdk ^0.2.34
 │   │   ├── tsconfig.json
 │   │   └── src/
 │   │       ├── index.ts           # Entry point (query loop, IPC polling, session resume)
 │   │       └── ipc-mcp-stdio.ts   # Stdio-based MCP server for host communication
 │   └── skills/
-│       └── agent-browser.md       # Browser automation skill
+│       └── agent-browser/SKILL.md # Browser automation skill
 │
 ├── dist/                          # Compiled JavaScript (gitignored)
+│
+├── .github/workflows/
+│   ├── test.yml                   # Gates main on push: typecheck, format, build, test
+│   └── skill-tests.yml            # Pairwise skill-combination tests
 │
 ├── .claude/
 │   └── skills/
 │       ├── setup/SKILL.md              # /setup - First-time installation
 │       ├── customize/SKILL.md          # /customize - Add capabilities
 │       ├── debug/SKILL.md              # /debug - Container debugging
-│       ├── add-telegram/SKILL.md       # /add-telegram - Telegram channel
-│       ├── add-gmail/SKILL.md          # /add-gmail - Gmail integration
+│       ├── update/SKILL.md             # /update - Pull upstream changes
+│       ├── add-telegram/               # /add-telegram - Telegram channel
+│       ├── add-telegram-swarm/         # /add-telegram-swarm - Agent swarm on Telegram
+│       ├── add-discord/                # /add-discord - Discord channel
+│       ├── add-gmail/                  # /add-gmail - Gmail integration
 │       ├── add-voice-transcription/    # /add-voice-transcription - Whisper
 │       ├── x-integration/SKILL.md      # /x-integration - X/Twitter
-│       ├── convert-to-apple-container/  # /convert-to-apple-container - Apple Container runtime
+│       ├── convert-to-apple-container/ # /convert-to-apple-container - Apple Container runtime
 │       └── add-parallel/SKILL.md       # /add-parallel - Parallel agents
 │
 ├── groups/
@@ -155,7 +195,7 @@ nanoclaw/
 │
 ├── data/                          # Application state (gitignored)
 │   ├── sessions/                  # Per-group session data (.claude/ dirs with JSONL transcripts)
-│   ├── env/env                    # Copy of .env for container mounting
+│   ├── env/env                    # Auth variables copied from .env for container mounting
 │   └── ipc/                       # Container IPC (messages/, tasks/)
 │
 ├── logs/                          # Runtime logs (gitignored)
@@ -163,8 +203,10 @@ nanoclaw/
 │   └── nanoclaw.error.log         # Host stderr
 │   # Note: Per-container logs are in groups/{folder}/logs/container-*.log
 │
-└── launchd/
-    └── com.nanoclaw.plist         # macOS service configuration
+├── launchd/
+│   └── com.nanoclaw.plist         # macOS service configuration
+│                                  # (Linux: systemd/nohup; Windows: logon Scheduled Task)
+└── setup.sh / setup.bat           # Bootstrap scripts per platform
 ```
 
 ---
@@ -174,26 +216,40 @@ nanoclaw/
 Configuration constants are in `src/config.ts`:
 
 ```typescript
-import path from 'path';
+// Read from .env (falls back to process.env). Secrets are NOT read here —
+// they stay on disk and load only where needed (container-runner.ts).
+const envConfig = readEnvFile(['ASSISTANT_NAME', 'ASSISTANT_HAS_OWN_NUMBER']);
 
-export const ASSISTANT_NAME = process.env.ASSISTANT_NAME || 'Andy';
+export const ASSISTANT_NAME =
+  process.env.ASSISTANT_NAME || envConfig.ASSISTANT_NAME || 'Andy';
+export const ASSISTANT_HAS_OWN_NUMBER =
+  (process.env.ASSISTANT_HAS_OWN_NUMBER ||
+    envConfig.ASSISTANT_HAS_OWN_NUMBER) === 'true';
 export const POLL_INTERVAL = 2000;
 export const SCHEDULER_POLL_INTERVAL = 60000;
 
-// Paths are absolute (required for container mounts)
+// Paths are absolute (required for container volume mounts)
 const PROJECT_ROOT = process.cwd();
+
+// Mount allowlist lives OUTSIDE the project root, never mounted into containers
+export const MOUNT_ALLOWLIST_PATH = path.join(
+  HOME_DIR, '.config', 'nanoclaw', 'mount-allowlist.json',
+);
 export const STORE_DIR = path.resolve(PROJECT_ROOT, 'store');
 export const GROUPS_DIR = path.resolve(PROJECT_ROOT, 'groups');
 export const DATA_DIR = path.resolve(PROJECT_ROOT, 'data');
+export const MAIN_GROUP_FOLDER = 'main';
 
 // Container configuration
 export const CONTAINER_IMAGE = process.env.CONTAINER_IMAGE || 'nanoclaw-agent:latest';
-export const CONTAINER_TIMEOUT = parseInt(process.env.CONTAINER_TIMEOUT || '1800000', 10); // 30min default
+export const CONTAINER_TIMEOUT = parseInt(process.env.CONTAINER_TIMEOUT || '1800000', 10); // 30min hard ceiling
+export const CONTAINER_MAX_OUTPUT_SIZE = parseInt(process.env.CONTAINER_MAX_OUTPUT_SIZE || '10485760', 10); // 10MB
 export const IPC_POLL_INTERVAL = 1000;
 export const IDLE_TIMEOUT = parseInt(process.env.IDLE_TIMEOUT || '1800000', 10); // 30min — keep container alive after last result
 export const MAX_CONCURRENT_CONTAINERS = Math.max(1, parseInt(process.env.MAX_CONCURRENT_CONTAINERS || '5', 10) || 5);
 
-export const TRIGGER_PATTERN = new RegExp(`^@${ASSISTANT_NAME}\\b`, 'i');
+export const TRIGGER_PATTERN = new RegExp(`^@${escapeRegex(ASSISTANT_NAME)}\\b`, 'i');
+export const TIMEZONE = process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone;
 ```
 
 **Note:** Paths must be absolute for container volume mounts to work correctly.
@@ -235,12 +291,14 @@ CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-...
 ```
 The token can be extracted from `~/.claude/.credentials.json` if you're logged in to Claude Code.
 
-**Option 2: Pay-per-use API Key**
+**Option 2: Pay-per-use API Key (opt-in)**
 ```bash
 ANTHROPIC_API_KEY=sk-ant-api03-...
+NANOCLAW_ALLOW_API_KEY=true
 ```
+The API key reaches the container only when `NANOCLAW_ALLOW_API_KEY=true` is set in `.env`; otherwise a stored API key is ignored so usage cannot silently bill pay-per-use (PR #17).
 
-Only the authentication variables (`CLAUDE_CODE_OAUTH_TOKEN` and `ANTHROPIC_API_KEY`) are extracted from `.env` and written to `data/env/env`, then mounted into the container at `/workspace/env-dir/env` and sourced by the entrypoint script. This ensures other environment variables in `.env` are not exposed to the agent. This workaround is needed because some container runtimes lose `-e` environment variables when using `-i` (interactive mode with piped stdin).
+Only auth-related variables are extracted from `.env` and written to `data/env/env`, then mounted into the container at `/workspace/env-dir/env` and sourced by the entrypoint script: `CLAUDE_CODE_OAUTH_TOKEN` always, `ANTHROPIC_API_KEY` only with the opt-in above. This ensures other environment variables in `.env` are not exposed to the agent. This workaround is needed because some container runtimes lose `-e` environment variables when using `-i` (interactive mode with piped stdin).
 
 ### Changing the Assistant Name
 
@@ -337,8 +395,9 @@ Sessions enable conversation continuity - Claude remembers what you talked about
    └── Build prompt with full conversation context
    │
    ▼
-7. Router invokes Claude Agent SDK:
-   ├── cwd: groups/{group-name}/
+7. Orchestrator spawns the agent (container, or host process with
+   `CONTAINER_RUNTIME=host`); the agent-runner invokes Claude Agent SDK:
+   ├── cwd: groups/{group-name}/ (mounted at /workspace/group)
    ├── prompt: conversation history + current message
    ├── resume: session_id (for continuity)
    └── mcpServers: nanoclaw (scheduler)
@@ -468,18 +527,19 @@ The `nanoclaw` MCP server is created dynamically per agent call with the current
 |------|---------|
 | `schedule_task` | Schedule a recurring or one-time task |
 | `list_tasks` | Show tasks (group's tasks, or all if main) |
-| `get_task` | Get task details and run history |
-| `update_task` | Modify task prompt or schedule |
 | `pause_task` | Pause a task |
 | `resume_task` | Resume a paused task |
 | `cancel_task` | Delete a task |
 | `send_message` | Send a WhatsApp message to the group |
+| `register_group` | Register a group (main channel or setup flow) |
+
+(Defined in `container/agent-runner/src/ipc-mcp-stdio.ts`.)
 
 ---
 
 ## Deployment
 
-NanoClaw runs as a single macOS launchd service.
+NanoClaw runs as a single background service: launchd on macOS, systemd or nohup on Linux, and a logon Scheduled Task (`schtasks`) on Windows 10/11. The startup sequence below is platform-independent. See `README.md` for the per-platform service commands.
 
 ### Startup Sequence
 
@@ -494,7 +554,9 @@ When NanoClaw starts, it:
    - Recovers any unprocessed messages from before shutdown
    - Starts the message polling loop
 
-### Service: com.nanoclaw
+### Service: com.nanoclaw (macOS launchd)
+
+The same service is `systemd`/`nohup` on Linux and a logon Scheduled Task on Windows.
 
 **launchd/com.nanoclaw.plist:**
 ```xml
@@ -534,6 +596,8 @@ When NanoClaw starts, it:
 
 ### Managing the Service
 
+macOS (launchd):
+
 ```bash
 # Install service
 cp launchd/com.nanoclaw.plist ~/Library/LaunchAgents/
@@ -550,6 +614,8 @@ launchctl list | grep nanoclaw
 # View logs
 tail -f logs/nanoclaw.log
 ```
+
+Linux uses `systemctl --user start|stop|restart nanoclaw`; Windows uses `schtasks /Run /TN NanoClaw` (see `README.md`).
 
 ---
 
@@ -604,7 +670,7 @@ chmod 700 groups/
 
 | Issue | Cause | Solution |
 |-------|-------|----------|
-| No response to messages | Service not running | Check `launchctl list | grep nanoclaw` |
+| No response to messages | Service not running | Check the service: `launchctl list \| grep nanoclaw` (macOS), `systemctl --user status nanoclaw` (Linux), `schtasks /Query /TN NanoClaw` (Windows) |
 | "Claude Code process exited with code 1" | Container runtime failed to start | Check logs; NanoClaw auto-starts container runtime but may fail |
 | "Claude Code process exited with code 1" | Session mount path wrong | Ensure mount is to `/home/node/.claude/` not `/root/.claude/` |
 | Session not continuing | Session ID not saved | Check SQLite: `sqlite3 store/messages.db "SELECT * FROM sessions"` |

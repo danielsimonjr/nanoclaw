@@ -1,6 +1,6 @@
 # nanoclaw - Dependency Graph
 
-**Version**: 1.1.0 | **Last Updated**: 2026-06-01
+**Version**: 1.1.0 | **Last Updated**: 2026-12-29
 
 This document provides a comprehensive dependency graph of all files, components, imports, functions, and variables in the codebase.
 
@@ -964,7 +964,7 @@ The codebase is organized into the following modules:
 
 **Exports:**
 - Interfaces: `ContainerInput`, `ContainerOutput`, `AvailableGroup`
-- Functions: `runContainerAgent`, `writeTasksSnapshot`, `writeGroupsSnapshot`
+- Functions: `readSecrets`, `runContainerAgent`, `writeTasksSnapshot`, `writeGroupsSnapshot`
 
 ---
 
@@ -1402,12 +1402,12 @@ graph TD
 |----------|-------|
 | Total TypeScript Files | 61 |
 | Total Modules | 7 |
-| Total Lines of Code | 12104 |
-| Total Exports | 240 |
+| Total Lines of Code | 12117 |
+| Total Exports | 241 |
 | Total Re-exports | 60 |
 | Total Classes | 2 |
 | Total Interfaces | 36 |
-| Total Functions | 145 |
+| Total Functions | 146 |
 | Total Type Guards | 9 |
 | Total Enums | 0 |
 | Type-only Imports | 4 |
@@ -1416,5 +1416,5 @@ graph TD
 
 ---
 
-*Last Updated*: 2026-06-01
+*Last Updated*: 2026-12-29
 *Version*: 1.1.0
